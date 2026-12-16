@@ -29,14 +29,18 @@ CATALOG = [
     ("Backpack", "Accessories", 14.0, 34.99),
 ]
 
+# A few fixed stock levels so the demo always shows each alert state.
+DEMO_STOCK = {"Phone Stand": 0, "Ceramic Mug": 35, "Yoga Mat": 90}
+
 
 def main(days=120):
     conn = psycopg2.connect(URL)
     cur = conn.cursor()
-    cur.execute(open(os.path.join(os.path.dirname(__file__), "schema.sql")).read())
+    with open(os.path.join(os.path.dirname(__file__), "schema.sql")) as f:
+        cur.execute(f.read())
     today = date.today()
     for i, (name, cat, cost, price) in enumerate(CATALOG, 1):
-        stock = random.randint(20, 600)
+        stock = DEMO_STOCK.get(name, random.randint(20, 600))
         cur.execute(
             "INSERT INTO products (sku, name, category, unit_cost, unit_price, stock, reorder_point)"
             " VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",

@@ -3,4 +3,4 @@ dist/
 __pycache__/
 *.pyc
 .env
-analytics/output/*.csv
+analytics/output/

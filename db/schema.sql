@@ -1,4 +1,4 @@
-DROP TABLE IF EXISTS sales, products CASCADE;
+DROP TABLE IF EXISTS stock_receipts, sales, products CASCADE;
 
 CREATE TABLE products (
     id            SERIAL PRIMARY KEY,
@@ -21,3 +21,13 @@ CREATE TABLE sales (
 
 CREATE INDEX idx_sales_product_date ON sales(product_id, sold_at);
 CREATE INDEX idx_sales_date ON sales(sold_at);
+
+-- Every "receive stock" action is logged so stock changes can be audited.
+CREATE TABLE stock_receipts (
+    id          SERIAL PRIMARY KEY,
+    product_id  INTEGER NOT NULL REFERENCES products(id),
+    quantity    INTEGER NOT NULL CHECK (quantity > 0),
+    received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_receipts_received_at ON stock_receipts(received_at DESC);
