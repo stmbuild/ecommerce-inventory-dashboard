@@ -1,23 +1,33 @@
 # E-Commerce Inventory Management Dashboard
 
-A wholesale sales control panel for tracking inventory, reviewing sales performance and estimating when products need restocking.
+[![CI](https://github.com/stmbuild/ecommerce-inventory-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/stmbuild/ecommerce-inventory-dashboard/actions/workflows/ci.yml)
 
-**Stack:** React (Vite) front end, Node.js/Express REST API, PostgreSQL database, Python (Pandas + Matplotlib) for sales analysis.
+A wholesale sales control panel for tracking inventory, reviewing sales performance and estimating when each product needs restocking.
+
+**Stack:** React (Vite) · Node.js/Express REST API · PostgreSQL · Python (Pandas + Matplotlib)
+
+![Dashboard screenshot](docs/dashboard.png)
 
 ```
-React dashboard  ──/api──►  Express REST API  ──SQL──►  PostgreSQL (mock sales data)
-                                                              ▲
-                                       Python analytics (Pandas, Matplotlib)
+React dashboard ──/api──► Express REST API ──SQL──► PostgreSQL
+                                                       ▲
+                          Python analytics (Pandas, Matplotlib)
 ```
 
 ## Features
 
-- **Summary cards:** product count, inventory value at cost, 30-day revenue and units, and number of products needing reorder.
-- **Sales charts:** daily revenue for the last 60 days and revenue by category (dependency-free SVG).
-- **Inventory table:** stock, average units sold per day, days of stock left, estimated stock-out date and suggested reorder date, with colour-coded status. Search by name, SKU or category and filter to alerts only.
-- **Receive stock:** record incoming inventory from the UI (`POST /api/products/:id/restock`).
-- **Restock estimate:** `days of stock = stock / average daily sales over the last 30 days`; reorder date is when stock is projected to reach the product's reorder point.
-- **Sales analysis (Python):** revenue, profit and margin per product, weekly revenue trend, profit by category and day-of-week patterns as Matplotlib charts.
+- **Summary cards:** product count, inventory value at cost, 30-day revenue and units, and how many products need reordering.
+- **Sales charts:** daily revenue for the last 60 days and revenue by category, drawn as dependency-free SVG with hover tooltips.
+- **Inventory table:** stock, average units sold per day, days of stock left, estimated stock-out date and reorder-by date with colour-coded status. Sorted most urgent first; search by name, SKU or category, or filter to alerts only.
+- **Receive stock:** record incoming inventory inline in the table. The API updates stock and writes an audit row to `stock_receipts` in a single transaction, and the dashboard lists recent receipts.
+- **Restock estimate:** `days of stock = stock ÷ average daily sales over the last 30 days`. The reorder date is when stock is projected to hit the product's reorder point; under 14 days of stock is flagged *low*.
+- **Sales analysis (Python):** revenue, profit and margin per product, weekly revenue trend, profit by category and day-of-week patterns.
+
+## Sales analysis
+
+`analytics/analyze_sales.py` pulls every sale from PostgreSQL into a Pandas DataFrame, computes revenue, profit and margin, and saves the charts below (plus a per-product summary CSV).
+
+![Sales analysis charts](docs/analytics-overview.png)
 
 ## REST API
 
@@ -25,10 +35,13 @@ React dashboard  ──/api──►  Express REST API  ──SQL──►  Post
 |--------|-------|-------------|
 | GET | `/api/health` | Health check |
 | GET | `/api/summary` | Headline inventory and revenue numbers |
-| GET | `/api/products` | Products with stock, sales velocity and restock estimate |
-| GET | `/api/sales/daily?days=60` | Daily units and revenue |
+| GET | `/api/products` | Products with sales velocity and restock estimate, most urgent first |
+| GET | `/api/sales/daily?days=60` | Daily units and revenue (1–365 days) |
 | GET | `/api/sales/by-category` | 30-day revenue per category |
-| POST | `/api/products/:id/restock` | Add received units `{ "quantity": 100 }` |
+| GET | `/api/receipts?limit=10` | Most recent stock receipts |
+| POST | `/api/products/:id/restock` | Receive stock, body `{ "quantity": 100 }` (whole number, 1–100,000) |
+
+Invalid input returns `400` with an error message; an unknown product returns `404`.
 
 ## Getting started
 
@@ -44,24 +57,38 @@ python db/seed.py                 # creates tables and ~120 days of mock sales
 # 2. API (http://localhost:4000)
 cd server && npm install && npm start
 
-# 3. Dashboard (http://localhost:5173)
+# 3. Dashboard (http://localhost:5173, proxies /api to the API)
 cd client && npm install && npm run dev
 
 # 4. Analysis charts -> analytics/output/
 python analytics/analyze_sales.py
 ```
 
-Tests for the restock logic: `cd server && npm test`.
+## Tests
+
+```bash
+cd server && npm test
+```
+
+- `restock.test.js`: unit tests for the restock estimate (dates, statuses, edge cases).
+- `api.test.js`: integration tests that run the real API against a seeded PostgreSQL database (summary, sorting, date filtering, restock + receipt logging, input validation). They are skipped when `DATABASE_URL` is not set.
+
+GitHub Actions runs both against a PostgreSQL service container, builds the React client and runs the analysis script on every push.
 
 ## Project layout
 
 ```
 db/          schema.sql and seed.py (mock wholesale sales data)
-server/      Express API (routes in src/app.js, restock logic in src/restock.js)
-client/      React dashboard
+server/      Express API: routes in src/app.js, restock logic in src/restock.js, tests
+client/      React dashboard (Vite)
 analytics/   Pandas + Matplotlib sales analysis
+docs/        screenshots used in this README
 ```
 
 ## Notes
 
-All data is mock data generated by `db/seed.py` (product names, prices and sales volumes are made up). There is no authentication, so this is intended for local use.
+All data is mock data generated by `db/seed.py`: product names, prices and sales volumes are made up, and a few stock levels are fixed so the demo shows every alert state. There is no authentication, so the app is meant for local use.
+
+## License
+
+MIT
