@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/stmbuild/ecommerce-inventory-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/stmbuild/ecommerce-inventory-dashboard/actions/workflows/ci.yml)
 
+*Originally built in 2025; cleaned up and published to GitHub in December 2026.*
+
 A wholesale sales control panel for tracking inventory, reviewing sales performance and estimating when each product needs restocking.
 
 **Stack:** React (Vite) · Node.js/Express REST API · PostgreSQL · Python (Pandas + Matplotlib)
